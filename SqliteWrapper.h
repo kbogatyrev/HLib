@@ -131,8 +131,77 @@ namespace Hlib
             iRet = sqlite3_exec(m_spDb_.get(), "ROLLBACK TRANSACTION;", NULL, NULL, NULL);
             if (SQLITE_OK != iRet)
             {
-                throw CException(iRet, L"Rollback failed.");
+                CEString sErrTxt;
+                GetLastError(sErrTxt);
+                CEString sMsg(L"ROLLBACK TRANSACTION failed: ");
+                sMsg += sErrTxt;
+                throw CException(iRet, sMsg);
             }
+        }
+
+        // Savepoints nest and work inside BEGIN...COMMIT. The name must be a plain identifier.
+        void BeginSavepoint(const CEString& sName)
+        {
+            if (NULL == m_spDb_)
+            {
+                throw CException(-1, L"No DB handle");
+            }
+
+            int iRet = SQLITE_OK;
+            CEString sCmd(L"SAVEPOINT ");
+            sCmd += sName;
+            iRet = sqlite3_exec(m_spDb_.get(), CEString::stl_sToUtf8(sCmd).c_str(), NULL, NULL, NULL);
+            if (SQLITE_OK != iRet)
+            {
+                CEString sErrTxt;
+                GetLastError(sErrTxt);
+                CEString sMsg(L"SAVEPOINT failed: ");
+                sMsg += sErrTxt;
+                throw CException(iRet, sMsg);
+            }
+        }
+
+        void ReleaseSavepoint(const CEString& sName)
+        {
+            if (NULL == m_spDb_)
+            {
+                throw CException(-1, L"No DB handle");
+            }
+
+            int iRet = SQLITE_OK;
+            CEString sCmd(L"RELEASE ");
+            sCmd += sName;
+            iRet = sqlite3_exec(m_spDb_.get(), CEString::stl_sToUtf8(sCmd).c_str(), NULL, NULL, NULL);
+            if (SQLITE_OK != iRet)
+            {
+                CEString sErrTxt;
+                GetLastError(sErrTxt);
+                CEString sMsg(L"RELEASE failed: ");
+                sMsg += sErrTxt;
+                throw CException(iRet, sMsg);
+            }
+        }
+
+        void RollbackSavepoint(const CEString& sName)
+        {
+            if (NULL == m_spDb_)
+            {
+                throw CException(-1, L"No DB handle");
+            }
+
+            int iRet = SQLITE_OK;
+            CEString sCmd(L"ROLLBACK TO ");
+            sCmd += sName;
+            iRet = sqlite3_exec(m_spDb_.get(), CEString::stl_sToUtf8(sCmd).c_str(), NULL, NULL, NULL);
+            if (SQLITE_OK != iRet)
+            {
+                CEString sErrTxt;
+                GetLastError(sErrTxt);
+                CEString sMsg(L"ROLLBACK TO failed: ");
+                sMsg += sErrTxt;
+                throw CException(iRet, sMsg);
+            }
+            ReleaseSavepoint(sName);   // ROLLBACK TO alone leaves the savepoint on the stack
         }
 
         void PrepareForSelect(const CEString& sStmt)
