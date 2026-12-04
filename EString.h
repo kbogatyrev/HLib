@@ -1,10 +1,8 @@
 #ifndef C_ESTRING_H_INCLUDED
 #define C_ESTRING_H_INCLUDED
 
-#define _SILENCE_CXX17_CODECVT_HEADER_DEPRECATION_WARNING
 #define _SILENCE_CXX17_STRSTREAM_DEPRECATION_WARNING
 
-#include <codecvt>
 #include <memory>
 #include <regex>
 #include <iterator> // For std::forward_iterator_tag
@@ -16,6 +14,7 @@
 
 #include "Exception.h"
 #include "Logging.h"
+#include "Utf.h"
 
 using namespace std;
 
@@ -2566,7 +2565,7 @@ public:
 //    template<typename fake>
     static CEString sToString(const char * pchrSource)    // only basic conversions
     {
-        std::wstring str = std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>>().from_bytes(pchrSource);
+        std::wstring str = Utf::wsFromUtf8(pchrSource);
         return CEString(str.c_str());
     }
 
@@ -2589,31 +2588,19 @@ public:
     //
     string stl_sToUtf8()
     {
-        wchar_t arrSource[cuiMaxSize_ + 1];
-        int iLength = (int)min(m_uiLength, cuiMaxSize_);
-        wmemmove(arrSource, m_szData.get(), iLength+1);
-        wstring_convert<codecvt_utf8<wchar_t>> converter;
-        const string utf8_string = converter.to_bytes(arrSource);
-
-        return utf8_string;
+        auto uiLength = min(m_uiLength, cuiMaxSize_);
+        return Utf::sToUtf8(wstring_view(m_szData.get(), uiLength));
     }
 
     static string stl_sToUtf8(const wchar_t * szSource)
     {
-        wchar_t arrSource[cuiMaxSize_ + 1];
-        auto uiLength = (unsigned int)wcslen(szSource);
-        int iLength = (int)min(uiLength, cuiMaxSize_);
-        wmemmove(arrSource, szSource, iLength+1);
-        wstring_convert<codecvt_utf8<wchar_t>> converter;
-        const string utf8_string = converter.to_bytes(arrSource);
-
-        return utf8_string;
+        auto uiLength = min((unsigned int)wcslen(szSource), cuiMaxSize_);
+        return Utf::sToUtf8(wstring_view(szSource, uiLength));
     }
 
     static CEString sFromUtf8(const string& stl_sSource)
     {
-        wstring_convert<std::codecvt_utf8<wchar_t>> converter;
-        return converter.from_bytes(stl_sSource).c_str();
+        return Utf::wsFromUtf8(stl_sSource).c_str();
     }
  
     /*
@@ -2627,8 +2614,7 @@ public:
         if (stl_sError.length() > 0)
         {
             wstring wsMsg(L"Json parsing error: ");
-            wstring_convert<std::codecvt_utf8<wchar_t>> converter;
-            wsMsg += converter.from_bytes(stl_sError).c_str();
+            wsMsg += Utf::wsFromUtf8(stl_sError).c_str();
             ERROR_LOG(wsMsg.c_str());
             return false;
         }

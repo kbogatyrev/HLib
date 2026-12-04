@@ -10,10 +10,8 @@
 #else
 #endif
 #include <fcntl.h>
-#include <codecvt>
 #include <locale>
 #include <memory>
-#include <codecvt>
 
 #include <vector>
 #include <string>
@@ -21,6 +19,8 @@
 
 #include <iostream>
 #include <algorithm>
+
+#include "Utf.h"
 
 using namespace std;
 
@@ -62,8 +62,7 @@ namespace Hlib
         {
             string sLocation = string(pchrPath) + string("\t") + to_string(uiLine) + string("\t") + string(pchrFunction) + string("\t");
             auto wsDescription = wstring(const_cast<wchar_t*>(pwMsg));
-            wstring_convert<codecvt_utf8<wchar_t>> converter;
-            const string sFormattedMsg = converter.to_bytes(wsDescription);
+            const string sFormattedMsg = Utf::sToUtf8(wsDescription);
 //            auto sFormattedMsg = sFormat(sToNarrowString(wsDescription).c_str(), sLocation.c_str());
             cout << sFormattedMsg << endl;
         }

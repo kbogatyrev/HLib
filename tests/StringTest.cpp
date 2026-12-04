@@ -1,4 +1,3 @@
-#define _SILENCE_CXX17_CODECVT_HEADER_DEPRECATION_WARNING
 
 
 #include <stdlib.h>
@@ -1101,6 +1100,70 @@ int main()
         {
             bErrors = true;
             ERROR_LOG(L"Move error");
+        }
+    }
+
+    {
+        // UTF-8 <--> wchar_t, including a non-BMP character (surrogate pair in UTF-16)
+        const string sUtf8("\xD0\xB0\xD0\xB1\xF0\x9F\x98\x80");          // U+0430 U+0431 U+1F600
+        const wstring wsExpected(L"аб\U0001F600");
+
+        CEString sFromUtf8 = CEString::sFromUtf8(sUtf8);
+        if (wstring((const wchar_t*)sFromUtf8) != wsExpected)
+        {
+            bErrors = true;
+            ERROR_LOG(L"UTF-8 --> CEString conversion error");
+        }
+        if (sFromUtf8.stl_sToUtf8() != sUtf8)
+        {
+            bErrors = true;
+            ERROR_LOG(L"CEString --> UTF-8 conversion error");
+        }
+        if (CEString::stl_sToUtf8(wsExpected.c_str()) != sUtf8)
+        {
+            bErrors = true;
+            ERROR_LOG(L"wchar_t* --> UTF-8 conversion error");
+        }
+        if (wstring((const wchar_t*)CEString::sToString(sUtf8.c_str())) != wsExpected)
+        {
+            bErrors = true;
+            ERROR_LOG(L"sToString(const char*) conversion error");
+        }
+
+        // UTF-16 bytes: little-endian with BOM, big-endian without BOM
+        const string sUtf16Le("\xFF\xFE\x30\x04\x31\x04\x3D\xD8\x00\xDE", 10);
+        const string sUtf16Be("\x04\x30\x04\x31\xD8\x3D\xDE\x00", 8);
+        if (Utf::wsFromUtf16Bytes(sUtf16Le) != wsExpected || Utf::wsFromUtf16Bytes(sUtf16Be) != wsExpected)
+        {
+            bErrors = true;
+            ERROR_LOG(L"UTF-16 bytes --> wchar_t conversion error");
+        }
+
+        // Malformed input must throw
+        const string arrMalformed[] = { string("\xC3\x28"), string("\xFF\xFE\x3D", 3), string("\xD8\x00\x00\x41", 4) };
+        for (const auto& sBad : arrMalformed)
+        {
+            bool bThrown = false;
+            try
+            {
+                if (sBad == arrMalformed[0])
+                {
+                    CEString::sFromUtf8(sBad);
+                }
+                else
+                {
+                    Utf::wsFromUtf16Bytes(sBad);
+                }
+            }
+            catch (const std::exception&)
+            {
+                bThrown = true;
+            }
+            if (!bThrown)
+            {
+                bErrors = true;
+                ERROR_LOG(L"Malformed Unicode input did not throw");
+            }
         }
     }
 
