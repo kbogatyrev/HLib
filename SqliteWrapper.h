@@ -463,9 +463,9 @@ namespace Hlib
         void Bind(int iColumn, const CEString& sValue, sqlite3_stmt* pStmt)
         {
 #ifdef WIN32
-            int iRet = sqlite3_bind_text16(pStmt, iColumn, (wchar_t*)sValue, -1, SQLITE_STATIC);
+            int iRet = sqlite3_bind_text16(pStmt, iColumn, (wchar_t*)sValue, -1, SQLITE_TRANSIENT);
 #else
-            int iRet = sqlite3_bind_text16(pStmt, iColumn, pToWchar16(sValue).get(), -1, SQLITE_STATIC);
+            int iRet = sqlite3_bind_text16(pStmt, iColumn, pToWchar16(sValue).get(), -1, SQLITE_TRANSIENT);
 #endif
             if (SQLITE_OK != iRet)
             {
