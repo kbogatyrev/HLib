@@ -308,7 +308,12 @@ namespace Hlib
                 sStmt += CEString::sToString(llPrimaryKey);
             }
 
+//            int iRet = sqlite3_prepare16_v2(m_spDb_.get(), sStmt, -1, &pStmt, NULL);
+#ifdef WIN32
             int iRet = sqlite3_prepare16_v2(m_spDb_.get(), sStmt, -1, &pStmt, NULL);
+#else
+            int iRet = sqlite3_prepare16_v2(m_spDb_.get(), pToWchar16(sStmt).get(), -1, &pStmt, NULL);
+#endif
             if (SQLITE_OK != iRet)
             {
                 throw CException(iRet, L"sqlite3_prepare16_v2 failed");
@@ -339,7 +344,11 @@ namespace Hlib
             }
             sStmt += L")";
 
+#ifdef WIN32
             int iRet = sqlite3_prepare16_v2(m_spDb_.get(), sStmt, -1, &pStmt, NULL);
+#else
+            int iRet = sqlite3_prepare16_v2(m_spDb_.get(), pToWchar16(sStmt).get(), -1, &pStmt, NULL);
+#endif
             if (SQLITE_OK != iRet)
             {
                 CEString sErrTxt;
@@ -355,7 +364,11 @@ namespace Hlib
 
         void Delete(const CEString& sStmt)
         {
+#ifdef WIN32
             int iRet = sqlite3_prepare16_v2(m_spDb_.get(), sStmt, -1, &m_pStmt, NULL);
+#else
+            int iRet = sqlite3_prepare16_v2(m_spDb_.get(), pToWchar16(sStmt).get(), -1, &m_pStmt, NULL);
+#endif
             if (SQLITE_OK != iRet)
             {
                 throw CException(iRet, L"sqlite3_prepare16_v2 failed");
